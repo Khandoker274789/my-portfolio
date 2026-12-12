@@ -269,9 +269,15 @@ document.querySelectorAll("[data-copy]").forEach((card) => {
    6. CONTACT FORM -> sends to our bot server (server/index.js)
 ------------------------------------------------------------ */
 const form = document.getElementById("contact-form");
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (import.meta.env.PROD && !apiBaseUrl) {
+    showToast("Contact service is not configured yet.");
+    return;
+  }
+
   const button = form.querySelector("button[type=submit]");
   const data = Object.fromEntries(new FormData(form)); // {name, email, message, website}
 
@@ -279,7 +285,7 @@ form.addEventListener("submit", async (event) => {
   button.textContent = "Sending...";
 
   try {
-    const response = await fetch("/api/contact", {
+    const response = await fetch(`${apiBaseUrl}/api/contact`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),

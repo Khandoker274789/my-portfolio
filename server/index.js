@@ -7,6 +7,7 @@
 //     your reply to the visitor
 // ============================================================
 import "dotenv/config";
+import cors from "cors";
 import express from "express";
 import nodemailer from "nodemailer";
 import path from "node:path";
@@ -19,13 +20,17 @@ const {
   GMAIL_USER,
   GMAIL_APP_PASSWORD,
   OWNER_NAME = "Tahmid",
+  FRONTEND_ORIGIN = "http://localhost:5173",
   PORT = 3001,
 } = process.env;
 
 // Stop early with a clear message if something is missing
-const missing = ["TELEGRAM_BOT_TOKEN", "GMAIL_USER", "GMAIL_APP_PASSWORD"].filter(
-  (key) => !process.env[key]
-);
+const missing = [
+  "TELEGRAM_BOT_TOKEN",
+  "TELEGRAM_CHAT_ID",
+  "GMAIL_USER",
+  "GMAIL_APP_PASSWORD",
+].filter((key) => !process.env[key]);
 if (missing.length) {
   console.error("\n❌ Missing in your .env file: " + missing.join(", "));
   console.error("   Open .env.example for help, then restart.\n");
@@ -68,7 +73,10 @@ const sendEmail = (to, subject, text) =>
 /* ---------------- Web server ---------------- */
 
 const app = express();
+app.set("trust proxy", 1);
+app.use(cors({ origin: FRONTEND_ORIGIN }));
 app.use(express.json({ limit: "20kb" }));
+app.get("/health", (_req, res) => res.json({ ok: true }));
 
 // Very simple spam protection: max 5 messages per hour per visitor
 const hits = new Map();
@@ -136,7 +144,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
 if (fs.existsSync(dist)) app.use(express.static(dist));
 
-app.listen(PORT, () => console.log(`✅ Bot server running on http://localhost:${PORT}`));
+app.listen(PORT, "0.0.0.0", () => console.log(`✅ Bot server running on port ${PORT}`));
 
 /* ---------------- Telegram listener ----------------
    The bot asks Telegram "any new messages?" again and again.
